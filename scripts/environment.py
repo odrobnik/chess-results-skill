@@ -37,7 +37,7 @@ def has_packages():
 
 
 def cache_folder():
-    """Where client.py keeps its pages, unless the host names a folder of its own."""
+    """The skill's cache folder; the same for every host, so they share one environment."""
     return Path(os.environ.get('XDG_CACHE_HOME') or Path.home() / '.cache') / 'chess-results'
 
 
