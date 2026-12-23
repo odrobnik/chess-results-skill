@@ -5,14 +5,18 @@ All clubs, players and numbers here are made up.
     python3 -m unittest discover -s tests
 """
 import os
+import shutil
 import sys
+import tempfile
 import unittest
 from datetime import date, datetime
 from pathlib import Path
+from unittest import mock
 from zoneinfo import ZoneInfo
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / 'scripts'))
 import credentials
+import environment
 from client import (ago_to_timestamp, check_window, deadline, iso_date, messages, number,
                     parse_compositions, parse_members, resolved, saved_pairings, tables, when)
 from match import judge
@@ -391,6 +395,61 @@ class ServerTests(unittest.TestCase):
         for step in ('exactly as written', 'check_match_report', 'enter_match_report(completed, confirm=true)',
                      'Never ask for the password'):
             self.assertIn(step, server.mcp.instructions)
+
+
+
+class OwnEnvironment(unittest.TestCase):
+    """environment.py, without installing anything."""
+
+    def setUp(self):
+        self.folder = Path(tempfile.mkdtemp())
+        self.addCleanup(shutil.rmtree, self.folder)
+        patch = mock.patch.dict(os.environ, XDG_CACHE_HOME=str(self.folder))
+        patch.start()
+        self.addCleanup(patch.stop)
+        os.environ.pop('CHESS_RESULTS_VENV', None)
+        os.environ.pop(environment.STARTED, None)
+
+    def start(self, packages=False, ready=False, **env):
+        """What ensure() does: (installed folders, the command it starts instead)."""
+        with mock.patch.dict(os.environ, env), \
+                mock.patch.object(environment, 'has_packages', return_value=packages), \
+                mock.patch.object(environment, 'is_ready', return_value=ready), \
+                mock.patch.object(environment, 'install') as install, \
+                mock.patch.object(environment.os, 'execve') as execve, \
+                mock.patch.object(sys, 'argv', ['scripts/server.py', '--x']):
+            environment.ensure()
+        return [c.args[0] for c in install.call_args_list], execve.call_args
+
+    def test_a_python_with_the_packages_is_used_as_it_is(self):
+        self.assertEqual(self.start(packages=True), ([], None))
+
+    def test_missing_packages_are_installed_once_and_the_script_starts_again(self):
+        installed, started = self.start()
+        self.assertEqual(len(installed), 1)
+        self.assertEqual(installed[0].parent, self.folder / 'chess-results')
+        python, command, env = started.args
+        self.assertEqual(python, str(environment.python_in(installed[0])))
+        self.assertEqual(command, [python, os.path.abspath('scripts/server.py'), '--x'])
+        self.assertEqual(env[environment.STARTED], '1')
+        self.assertEqual(self.start(ready=True)[0], [])
+
+    def test_it_never_starts_itself_twice_and_can_be_turned_off(self):
+        self.assertEqual(self.start(**{environment.STARTED: '1'}), ([], None))
+        self.assertEqual(self.start(CHESS_RESULTS_VENV='0'), ([], None))
+
+    def test_an_environment_whose_python_is_gone_is_not_ready(self):
+        (self.folder / 'ready').touch()
+        self.assertFalse(environment.is_ready(self.folder))
+
+    def test_an_old_python_looks_for_a_newer_one(self):
+        with mock.patch.object(environment.sys, 'version_info', (3, 9, 6)), \
+                mock.patch.object(environment.shutil, 'which',
+                                  side_effect=lambda name, path: '/x/' + name), \
+                mock.patch.object(environment, 'version_of',
+                                  side_effect=lambda p: (3, 13) if p == '/x/python3.13' else (3, 9)):
+            self.assertFalse(environment.has_packages())
+            self.assertEqual(environment.find_python(), '/x/python3.13')
 
 
 if __name__ == '__main__':

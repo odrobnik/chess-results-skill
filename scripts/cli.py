@@ -27,6 +27,10 @@ from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 
+if __name__ == '__main__':
+    import environment
+    environment.ensure()          # before the first third-party import
+
 import client
 import credentials
 from report import load_config, require_club

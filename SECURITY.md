@@ -7,6 +7,7 @@
 | Chess-Results personal number + password | macOS Keychain (service `chess-results`), Windows Credential Manager or Linux Secret Service — or, where none exists, `~/.config/chess-results/credentials.json` | the system store; the file must be mode `0600` and the user's own, or it is refused | result entry only |
 | Chess-Results session cookie | memory of the running process | never written to disk | result entry only |
 | Public pages (searches, tournament pages) | `~/.cache/chess-results/pages` (or the host's plugin data folder) | plain cache of public HTML | queries |
+| Python packages | `~/.cache/chess-results/venv-…` | installed from PyPI by `pip` | everything, if the Python in use lacks them |
 | Club settings | `chess-results.json` in the project | no secrets | result entry only |
 
 All queries read public pages and need no login.
@@ -21,11 +22,14 @@ All queries read public pages and need no login.
 - **Agent configuration:** the code never reads `~/.claude`, `~/.codex`, `~/.openclaw`
   or similar. SETUP.md *tells the user* which lines to add to their own Codex or
   OpenClaw configuration; the skill does not do it.
-- **Network:** `chess-results.com` and its `s1`–`s3` nodes only, over HTTPS. Nothing is
-  sent anywhere else. Requests are spaced and retried with back-off; the site is not
+- **Network:** `chess-results.com` and its `s1`–`s3` nodes, over HTTPS, and PyPI when the
+  Python packages are installed. Nothing is sent anywhere else. Requests are spaced and retried with back-off; the site is not
   crawled.
-- **Code:** no remote code is fetched or executed; no shell commands other than the
-  `security` tool on macOS.
+- **Code:** if the Python that starts the skill lacks the packages in `requirements.txt`,
+  `scripts/environment.py` installs exactly those with `pip` from PyPI, once, into a virtual
+  environment in `~/.cache/chess-results`; the system's Python stays untouched.
+  `CHESS_RESULTS_VENV=0` turns that off. No other remote code is fetched or executed, and the
+  only other command run is the `security` tool on macOS.
 
 ## The password never reaches the agent
 

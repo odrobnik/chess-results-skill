@@ -2,10 +2,26 @@
 
 ## Prerequisites
 
-- **Python 3.11+**
-- Packages: `pip install -r requirements.txt`
-  (`requests`, `beautifulsoup4`, and `mcp` for the MCP server; `keyring` is needed on Linux and
-  Windows for the login store — macOS uses the Keychain directly)
+- **Python 3.11+**, in any place `python3`, `python3.x` or Homebrew puts it.
+
+### Python packages
+
+There is nothing to install by hand. `server.py` and `cli.py` first look whether the Python
+that started them is new enough and has the packages from `requirements.txt` (`requests`,
+`beautifulsoup4`, `mcp`; `keyring` on Linux and Windows for the login store, macOS uses the
+Keychain directly). If not, they create their own virtual environment, install the packages
+from PyPI there and start again from it. That happens once and takes about half a minute; a
+host that gives up on the first start finds everything ready on the next one. To have it done
+beforehand:
+
+```bash
+python3 scripts/cli.py status
+```
+
+The environment is `~/.cache/chess-results/venv-…`. It can be
+deleted at any time. It is renewed when `requirements.txt` changes or its Python is gone.
+With `CHESS_RESULTS_VENV=0` the skill uses only the Python it is started with:
+`pip install -r requirements.txt` then.
 
 ## Login (only for result entry)
 
@@ -91,7 +107,7 @@ Two ways in:
   `chess-results__search_players` and so on.
 
   ```bash
-  openclaw plugins install git:github.com/odrobnik/chess-results-skill@v0.2.1
+  openclaw plugins install git:github.com/odrobnik/chess-results-skill@v0.2.2
   openclaw plugins install ./chess-results      # or from a local folder
   ```
 
@@ -102,21 +118,12 @@ Two ways in:
   openclaw skills install @odrobnik/chess-results
   ```
 
-**macOS: pin the Python for the MCP server.** The OpenClaw Gateway puts `/usr/bin`
-ahead of Homebrew on the `PATH` it gives MCP servers, so `python3` there is Apple's
-Python 3.9 without these packages. The server then exits at once, and the Gateway
-logs only `MCP error -32000: Connection closed`
-([openclaw/openclaw#165642](https://github.com/openclaw/openclaw/issues/165642)).
-Until that is fixed, override the bundle's server with an absolute interpreter. A
-configured server of the same name takes precedence:
-
-```bash
-openclaw mcp set chess-results '{"command": "/opt/homebrew/bin/python3",
-  "args": ["/path/to/chess-results/scripts/server.py"], "cwd": "/path/to/chess-results"}'
-```
-
-Use the folder the plugin was installed to (`openclaw plugins inspect chess-results`
-shows it) and the Python that has the packages from `requirements.txt`.
+**macOS: which Python.** The OpenClaw Gateway puts `/usr/bin` ahead of Homebrew on the
+`PATH` it gives MCP servers, so `python3` there is Apple's Python 3.9
+([openclaw/openclaw#165642](https://github.com/openclaw/openclaw/issues/165642)). Since
+0.2.2 that works: the server finds a newer Python by itself and runs from its own
+environment. Before 0.2.2 the server had to be pinned to another interpreter with
+`openclaw mcp set`; such an entry can stay.
 
 **The login.** Use `cli.py login` as above — the Keychain/credential store on a
 desktop, `cli.py login --file` on a headless gateway. Both reach the command line and

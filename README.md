@@ -19,11 +19,9 @@ own forms, spacing and caching its requests.
 
 ## Install
 
-You need **Python 3.11+** and the packages in `requirements.txt`:
-
-```bash
-pip install -r requirements.txt
-```
+You need **Python 3.11+** somewhere on the machine. The skill looks after its packages
+itself: if the Python that starts it doesn't have them, it installs them once into its own
+environment in your cache folder ([SETUP.md](SETUP.md#python-packages)).
 
 **Claude Code**
 
@@ -35,7 +33,7 @@ pip install -r requirements.txt
 **OpenClaw** — as a plugin (MCP tools plus the skill), or as a skill only:
 
 ```bash
-openclaw plugins install git:github.com/odrobnik/chess-results-skill@v0.2.1
+openclaw plugins install git:github.com/odrobnik/chess-results-skill@v0.2.2
 openclaw skills install @odrobnik/chess-results
 ```
 
@@ -104,6 +102,11 @@ python3 -m unittest discover -s tests
 The tests run offline. Every club, player and number in them is made up.
 
 ## Changes
+
+**0.2.2** — The skill brings its own Python packages. If `python3` is too old or doesn't
+have them (Apple's Python, a new Homebrew version), the server and the command line set up
+their own environment once and run from there, so an update of Python no longer stops the
+server. The `mcp` package stays below version 2, which the server isn't written for.
 
 **0.2.1** — The MCP server carries the match-report workflow in its instructions, for
 hosts that load it without SKILL.md (ChatGPT, …), and marks every tool as read-only
